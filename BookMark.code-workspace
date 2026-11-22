@@ -1,0 +1,64 @@
+{
+	"folders": [
+		{
+			"path": "."
+		},
+		{
+			"name": "Breathing-Timer",
+			"path": "../Breathing-Timer"
+		},
+		{
+			"name": "Portfolio",
+			"path": "../GitHub/Portfolio"
+		},
+		{
+			"name": "Content-Idea-Manager",
+			"path": "../Content-Idea-Manager"
+		},
+		{
+			"name": "Daily-Task-Manager",
+			"path": "../Daily-Task-Manager"
+		},
+		{
+			"name": "Mood-Journal",
+			"path": "../Mood-Journal"
+		},
+		{
+			"name": "Landing-Page",
+			"path": "../Landing-Page"
+		},
+		{
+			"name": "EdTech-Landing-Page",
+			"path": "../EdTech-Landing-Page"
+		},
+		{
+			"name": "Sales-Analytics-Dashboard",
+			"path": "../Sales-Analytics-Dashboard"
+		},
+		{
+			"name": "Product-Page",
+			"path": "../Product-Page"
+		},
+		{
+			"name": "Calculator-Project",
+			"path": "../Calculator-Project"
+		},
+		{
+			"name": "Login-Authentication-UI",
+			"path": "../Login-Authentication-UI"
+		},
+		{
+			"name": "Temperature-Converter",
+			"path": "../Temperature-Converter"
+		},
+		{
+			"name": "Tribute-Page",
+			"path": "../Tribute-Page"
+		},
+		{
+			"name": "Firebase-Web-App",
+			"path": "../Firebase-Web-App"
+		}
+	],
+	"settings": {}
+}

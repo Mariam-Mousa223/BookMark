@@ -1,10 +1,38 @@
-let bookmarks = JSON.parse(localStorage.getItem('bookmarks')) || [];
-let editIndex = null;
+const STORAGE_KEY = 'bookmarks';
 
+// تحميل البيانات بشكل آمن (ويدّي كل بوكمارك قديم id لو مفيهوش)
+function loadBookmarks() {
+    try {
+        const raw = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (!Array.isArray(raw)) return [];
+        return raw
+            .filter(b => b && typeof b.title === 'string' && typeof b.url === 'string')
+            .map((b, i) => ({
+                id: b.id ?? Date.now() + i,
+                title: b.title,
+                url: b.url,
+                tag: typeof b.tag === 'string' ? b.tag : ''
+            }));
+    } catch (e) {
+        return [];
+    }
+}
+
+function persist() {
+    try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(bookmarks));
+    } catch (e) {
+        // لو التخزين مش متاح التطبيق يفضل شغال بدون حفظ
+    }
+}
+
+let bookmarks = loadBookmarks();
+let editId = null;
+
+const bookmarkForm = document.getElementById('bookmarkForm');
 const titleInput = document.getElementById('titleInput');
 const urlInput = document.getElementById('urlInput');
 const tagInput = document.getElementById('tagInput');
-const saveBtn = document.getElementById('saveBtn');
 const saveBtnText = document.getElementById('saveBtnText');
 const cancelBtn = document.getElementById('cancelBtn');
 const searchInput = document.getElementById('searchInput');
@@ -12,33 +40,64 @@ const bookmarkList = document.getElementById('bookmarkList');
 const countBadge = document.getElementById('countBadge');
 const formTitle = document.getElementById('formTitle');
 
-function renderBookmarks(filterText = '') {
+// منع إدخال HTML غير آمن
+function escapeHtml(str) {
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+// يرجّع اللينك لو http/https بس، غير كده null
+function safeUrl(value) {
+    try {
+        const u = new URL(value);
+        return (u.protocol === 'http:' || u.protocol === 'https:') ? u.href : null;
+    } catch (e) {
+        return null;
+    }
+}
+
+function hostnameOf(value) {
+    try {
+        return new URL(value).hostname.replace(/^www\./, '');
+    } catch (e) {
+        return value;
+    }
+}
+
+function renderBookmarks() {
+    const filterText = searchInput.value.trim().toLowerCase();
     bookmarkList.innerHTML = '';
-    
-    const filtered = bookmarks.filter(b => 
-        b.title.toLowerCase().includes(filterText.toLowerCase()) || 
-        b.tag.toLowerCase().includes(filterText.toLowerCase())
+
+    const filtered = bookmarks.filter(b =>
+        b.title.toLowerCase().includes(filterText) ||
+        b.tag.toLowerCase().includes(filterText)
     );
 
     countBadge.textContent = filtered.length;
 
     if (filtered.length === 0) {
-        bookmarkList.innerHTML = `<div style="grid-column: 1/-1; text-align:center; color:#64748b; padding:40px;">No bookmarks found.</div>`;
+        bookmarkList.innerHTML = '<div class="empty-state">No bookmarks found.</div>';
         return;
     }
 
-    filtered.forEach((b, index) => {
+    filtered.forEach(b => {
+        const href = safeUrl(b.url) || '#';
         const card = document.createElement('div');
         card.className = 'card';
         card.innerHTML = `
             <div class="card-header">
-                <h4>${b.title}</h4>
-                <span class="tag">#${b.tag || 'general'}</span>
+                <h4>${escapeHtml(b.title)}</h4>
+                <span class="tag">#${escapeHtml(b.tag || 'general')}</span>
+                <p class="card-url">${escapeHtml(hostnameOf(b.url))}</p>
             </div>
             <div class="card-actions">
-                <a href="${b.url}" target="_blank" class="btn-visit"><i class="fa-solid fa-arrow-up-right-from-square"></i> Visit 🔗</a>
-                <button onclick="editBookmark(${index})" class="btn-edit"><i class="fa-solid fa-pen"></i> Edit ✏</button>
-                <button onclick="deleteBookmark(${index})" class="btn-delete"><i class="fa-solid fa-trash"></i> Delete 🗑</button>
+                <a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" class="btn-visit">Visit 🔗</a>
+                <button type="button" class="btn-edit" data-action="edit" data-id="${b.id}">Edit ✏</button>
+                <button type="button" class="btn-delete" data-action="delete" data-id="${b.id}">Delete 🗑</button>
             </div>
         `;
         bookmarkList.appendChild(card);
@@ -55,64 +114,93 @@ function saveBookmark() {
         return;
     }
 
-    if (!url.startsWith('http://') && !url.startsWith('https://')) {
+    if (!/^https?:\/\//i.test(url)) {
         url = 'https://' + url;
     }
 
-    if (editIndex !== null) {
-        bookmarks[editIndex] = { title, url, tag };
-        editIndex = null;
-    } else {
-        bookmarks.push({ title, url, tag });
+    const cleanUrl = safeUrl(url);
+    if (!cleanUrl) {
+        alert('Please enter a valid URL.');
+        return;
     }
 
-    localStorage.setItem('bookmarks', JSON.stringify(bookmarks));
+    if (editId !== null) {
+        bookmarks = bookmarks.map(b =>
+            b.id === editId ? { ...b, title, url: cleanUrl, tag } : b
+        );
+    } else {
+        bookmarks.push({ id: Date.now(), title, url: cleanUrl, tag });
+    }
+
+    persist();
     resetInputs();
     renderBookmarks();
 }
 
-window.editBookmark = function(index) {
-    editIndex = index;
-    titleInput.value = bookmarks[index].title;
-    urlInput.value = bookmarks[index].url;
-    tagInput.value = bookmarks[index].tag;
+function startEdit(id) {
+    const b = bookmarks.find(item => item.id === id);
+    if (!b) return;
+
+    editId = id;
+    titleInput.value = b.title;
+    urlInput.value = b.url;
+    tagInput.value = b.tag;
 
     formTitle.textContent = 'Edit Bookmark';
     saveBtnText.textContent = 'Update';
     cancelBtn.classList.remove('hidden');
     titleInput.focus();
-};
+    bookmarkForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
 
-window.deleteBookmark = function(index) {
-    bookmarks.splice(index, 1);
-    localStorage.setItem('bookmarks', JSON.stringify(bookmarks));
+function deleteBookmark(id) {
+    if (!confirm('Delete this bookmark?')) return;
+    bookmarks = bookmarks.filter(b => b.id !== id);
+    if (editId === id) resetInputs();
+    persist();
     renderBookmarks();
-};
+}
 
 function resetInputs() {
     titleInput.value = '';
     urlInput.value = '';
     tagInput.value = '';
-    editIndex = null;
+    editId = null;
     formTitle.textContent = 'Add New Bookmark';
     saveBtnText.textContent = 'Save Bookmark';
     cancelBtn.classList.add('hidden');
 }
 
-saveBtn.addEventListener('click', saveBookmark);
+// ===== Events =====
+bookmarkForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    saveBookmark();
+});
+
 cancelBtn.addEventListener('click', resetInputs);
-searchInput.addEventListener('input', (e) => renderBookmarks(e.target.value));
+searchInput.addEventListener('input', renderBookmarks);
+
+// أزرار Edit / Delete (بتشتغل حتى لو في بحث شغال)
+bookmarkList.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-action]');
+    if (!btn) return;
+    const id = Number(btn.dataset.id);
+    if (btn.dataset.action === 'edit') startEdit(id);
+    if (btn.dataset.action === 'delete') deleteBookmark(id);
+});
 
 document.addEventListener('keydown', (e) => {
+    const tag = document.activeElement.tagName;
     if (e.ctrlKey && e.key === 'Enter') {
         e.preventDefault();
         saveBookmark();
     } else if (e.key === 'Escape') {
         resetInputs();
-    } else if (e.key === '/' && document.activeElement.tagName !== 'INPUT') {
+    } else if (e.key === '/' && tag !== 'INPUT' && tag !== 'TEXTAREA') {
         e.preventDefault();
         searchInput.focus();
     }
 });
 
+persist();
 renderBookmarks();

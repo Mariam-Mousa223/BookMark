@@ -58,6 +58,9 @@
 		{
 			"name": "Firebase-Web-App",
 			"path": "../Firebase-Web-App"
+		},
+		{
+			"path": "../Ras-El-Hekma-Project"
 		}
 	],
 	"settings": {}

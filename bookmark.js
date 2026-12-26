@@ -1,6 +1,5 @@
 const STORAGE_KEY = 'bookmarks';
 
-// تحميل البيانات بشكل آمن (ويدّي كل بوكمارك قديم id لو مفيهوش)
 function loadBookmarks() {
     try {
         const raw = JSON.parse(localStorage.getItem(STORAGE_KEY));
@@ -22,7 +21,7 @@ function persist() {
     try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(bookmarks));
     } catch (e) {
-        // لو التخزين مش متاح التطبيق يفضل شغال بدون حفظ
+        
     }
 }
 
@@ -40,7 +39,6 @@ const bookmarkList = document.getElementById('bookmarkList');
 const countBadge = document.getElementById('countBadge');
 const formTitle = document.getElementById('formTitle');
 
-// منع إدخال HTML غير آمن
 function escapeHtml(str) {
     return String(str)
         .replace(/&/g, '&amp;')
@@ -50,7 +48,6 @@ function escapeHtml(str) {
         .replace(/'/g, '&#39;');
 }
 
-// يرجّع اللينك لو http/https بس، غير كده null
 function safeUrl(value) {
     try {
         const u = new URL(value);
@@ -180,7 +177,6 @@ bookmarkForm.addEventListener('submit', (e) => {
 cancelBtn.addEventListener('click', resetInputs);
 searchInput.addEventListener('input', renderBookmarks);
 
-// أزرار Edit / Delete (بتشتغل حتى لو في بحث شغال)
 bookmarkList.addEventListener('click', (e) => {
     const btn = e.target.closest('button[data-action]');
     if (!btn) return;
